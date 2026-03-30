@@ -51,14 +51,11 @@ async function parseJson<T>(response: Response): Promise<T> {
 }
 
 export default function Home() {
-  const initialSession = readSession();
-  const [view, setView] = useState<View>(
-    initialSession.code && initialSession.playerId ? "room" : "menu",
-  );
+  const [view, setView] = useState<View>("menu");
   const [playerName, setPlayerName] = useState("");
   const [roomCodeInput, setRoomCodeInput] = useState("");
   const [roundCount, setRoundCount] = useState("5");
-  const [session, setSession] = useState<SessionState>(initialSession);
+  const [session, setSession] = useState<SessionState>({ code: "", playerId: "" });
   const [room, setRoom] = useState<Room | null>(null);
   const [draftAnswers, setDraftAnswers] = useState<Answers>(emptyAnswers());
   const [error, setError] = useState("");
@@ -73,6 +70,18 @@ export default function Home() {
   const mySubmission = room?.game.submissions[session.playerId];
   const hasSubmitted = Boolean(mySubmission);
   const hasScored = Boolean(room?.game.peerScores[session.playerId]);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+
+    const stored = readSession();
+    if (stored.code && stored.playerId) {
+      setSession(stored);
+      setView("room");
+    }
+
+    // Load persisted session only after mount so SSR and client first paint match.
+  }, []);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
